@@ -1,0 +1,17 @@
+replications: 2
+duration_seconds: 10
+warmup_seconds: 3
+base_seed: 1337
+
+factors:
+  ledger_mode: ["off", "audit_all"]
+  twin_mode: ["des"]
+  ml_mode: ["rules", "ml"]
+  workload: ["low", "high"]
+
+workloads:
+  low:
+    concurrency: 10
+  high:
+    concurrency: 30
+

@@ -1,0 +1,128 @@
+name: sme-erp-x
+
+services:
+  nats:
+    image: nats:2.10
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  ledger:
+    build:
+      context: ../../services/ledger
+    environment:
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-devtoken}
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8002/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ml:
+    build:
+      context: ../../services/ml
+    environment:
+      - NATS_URL=nats://nats:4222
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-devtoken}
+    depends_on:
+      - nats
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  twin:
+    build:
+      context: ../../services/twin
+    environment:
+      - NATS_URL=nats://nats:4222
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-devtoken}
+    depends_on:
+      - nats
+    ports:
+      - "8003:8003"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8003/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  core-erp:
+    build:
+      context: ../../services/core-erp
+    environment:
+      - NATS_URL=nats://nats:4222
+      - LEDGER_URL=http://ledger:8002
+      - ML_URL=http://ml:8001
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-devtoken}
+    depends_on:
+      - nats
+      - ledger
+      - ml
+      - twin
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ../../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - core-erp
+      - ml
+      - ledger
+      - twin
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ../../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.111.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ../../observability/otel/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+
+  runner:
+    build:
+      context: ../../tools/runner
+    profiles: ["tools"]
+    environment:
+      - CORE_ERP_URL=http://core-erp:8000
+      - LEDGER_URL=http://ledger:8002
+      - ML_URL=http://ml:8001
+      - TWIN_URL=http://twin:8003
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-devtoken}
+    volumes:
+      - ../../:/workspace
+    working_dir: /workspace
+    depends_on:
+      - core-erp
+      - ledger
+      - ml
+      - twin
+

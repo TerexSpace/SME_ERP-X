@@ -1,0 +1,22 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+dist/
+build/
+.DS_Store
+
+# Local runs
+**/.env
+
+# Generated experiment outputs
+experiments/runs/*
+!experiments/runs/.gitkeep
+
+# Excluded from GitHub remote (local/paper-only)
+manuscript/
+paper-assets/
+scripts/
+.claude/

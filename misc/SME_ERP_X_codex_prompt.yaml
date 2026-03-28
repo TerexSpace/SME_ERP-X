@@ -1,0 +1,47 @@
+role: "Codex autonomous researcher-engineer"
+project_name: "SME-ERP-X"
+objective:
+  - "Implement an integrated ERP reference architecture for SMEs that includes AI/ML, blockchain audit, and a digital twin"
+  - "Run reproducible experiments + financial feasibility analysis and export IEEE SIST paper assets"
+constraints:
+  - "MIT license"
+  - "Everything runnable via Docker Compose on a laptop"
+  - "One-command pipeline: build -> run -> experiment -> analyze -> export figures/tables"
+  - "No fabricated results; all numbers must be produced by scripts and stored in paper-assets/"
+deliverables:
+  repo_structure:
+    - "services/core-erp/ (orders, inventory, procurement, finance APIs)"
+    - "services/ml/ (forecasting, anomaly detection, model training + inference)"
+    - "services/ledger/ (blockchain node + adapter; start with Hyperledger Fabric test-network OR a lightweight append-only log)"
+    - "services/twin/ (discrete-event simulation twin + synchronizer)"
+    - "infra/compose/ (docker-compose.yml + env templates)"
+    - "observability/ (prometheus + grafana + opentelemetry)"
+    - "experiments/ (matrix.yml, seeds, replications)"
+    - "analysis/ (python scripts: stats + feasibility + plots)"
+    - "paper-assets/ (auto-generated: tables.csv, figures.png/pdf)"
+    - "docs/ (reproducibility.md, threat_to_validity.md)"
+    - ".github/workflows/ci.yml (lint + unit tests + 1 smoke experiment)"
+architecture:
+  event_flow:
+    - "All core ERP actions emit domain events to an event bus (NATS or Kafka)"
+    - "ML consumes events, produces predictions, emits recommended actions"
+    - "Ledger adapter writes critical events (e.g., approvals, inventory adjustments, postings) to the ledger"
+    - "Twin synchronizer consumes the same events to keep a simulated state aligned with ERP state"
+experiments:
+  factors:
+    - "ledger_mode: off | audit_critical | audit_all"
+    - "twin_mode: off | des"
+    - "ml_mode: rules | ml"
+    - "workload: low | medium | high (SME-sized)"
+  metrics:
+    - "p50/p95 latency and throughput for key ERP APIs"
+    - "ledger commit time and overhead"
+    - "twin lag / sync delay"
+    - "ML accuracy for forecasting/anomaly tasks (define datasets synthetic + optional real traces)"
+    - "financial: NPV, ROI, payback, plus sensitivity analysis (Monte Carlo)"
+pipeline:
+  - "scripts/run_all.sh runs: compose up -> seed -> run matrix -> collect metrics -> analyze -> export paper-assets"
+quality_gates:
+  - "Reproducibility: fixed seeds; raw data stored per run; version pinning"
+  - "Documentation: exact commands; hardware assumptions; known limitations"
+  - "Figures/tables must regenerate identically from raw outputs"

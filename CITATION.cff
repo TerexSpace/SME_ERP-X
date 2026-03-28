@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use SME-ERP-X in your research, please cite the accompanying IEEE SIST paper and/or this software."
+title: "SME-ERP-X"
+type: software
+license: MIT
+authors:
+  - family-names: Ospanov
+    given-names: Almas
+  - family-names: Alonso-Jordá
+    given-names: Pedro
+  - family-names: Zhumadillayeva
+    given-names: Ainur
+version: 0.1.0
+date-released: "2025-12-18"
+

@@ -1,0 +1,43 @@
+horizon_years: 5
+discount_rate: 0.10
+
+monte_carlo:
+  n: 10000
+  seed: 1337
+
+# Scenario 1 (baseline): on-premise SME with custom integration
+assumptions:
+  capex:
+    dist: triangular
+    min: 15000
+    mode: 25000
+    max: 40000
+  annual_opex:
+    dist: triangular
+    min: 4000
+    mode: 8000
+    max: 12000
+  annual_benefit:
+    dist: triangular
+    min: 8000
+    mode: 15000
+    max: 25000
+
+# Scenario 2: cloud-hosted SME using open-source ERP base (lower CapEx)
+scenario_cloud:
+  capex:
+    dist: triangular
+    min: 8000
+    mode: 15000
+    max: 25000
+  annual_opex:
+    dist: triangular
+    min: 5000
+    mode: 9000
+    max: 14000
+  annual_benefit:
+    dist: triangular
+    min: 10000
+    mode: 18000
+    max: 30000
+

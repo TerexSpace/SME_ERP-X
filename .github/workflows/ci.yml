@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOCKER_BUILDKIT: "0"
+      COMPOSE_BAKE: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lint/test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff pytest
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Unit tests
+        run: pytest services/ledger/tests services/ml/tests
+
+      - name: Build and start stack
+        run: docker compose -f infra/compose/docker-compose.yml up -d --build
+
+      - name: Wait for health
+        run: |
+          set -euo pipefail
+          wait_for() { url="$1"; for i in $(seq 1 60); do if curl -sf "$url" >/dev/null; then return 0; fi; sleep 1; done; return 1; }
+          wait_for http://localhost:8000/health
+          wait_for http://localhost:8001/health
+          wait_for http://localhost:8002/health
+          wait_for http://localhost:8003/health
+
+      - name: Smoke experiment
+        run: |
+          docker compose -f infra/compose/docker-compose.yml --profile tools run --rm runner \
+            python experiments/run_matrix.py --matrix experiments/matrix.yml --out experiments/runs/ci --max-cases 1 --duration-seconds 3 --replications 1
+
+      - name: Smoke analysis export
+        run: |
+          docker compose -f infra/compose/docker-compose.yml --profile tools run --rm runner \
+            python analysis/analyze.py --runs experiments/runs/ci --out paper-assets/ci
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f infra/compose/docker-compose.yml down -v
+
